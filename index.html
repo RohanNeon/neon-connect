@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neon Connect</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            neon: '#E8FF79',
+            dilute: '#FDFFF0',
+            dark: '#0E3E04',
+          },
+          fontFamily: {
+            display: ['"Poppins"', 'system-ui', 'sans-serif'],
+            body: ['"Poppins"', 'system-ui', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Poppins', system-ui, sans-serif; background: #FDFFF0; }
+    .slide-in { animation: slideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .fade-in { animation: fadeIn 0.5s ease forwards; }
+    .scale-in { animation: scaleIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    @keyframes slideIn {
+      from { transform: translateX(100%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes scaleIn {
+      from { opacity: 0; transform: scale(0.9); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    /* Neon brand triangle decorative element */
+    .triangle-deco {
+      width: 0; height: 0;
+      border-left: 60px solid transparent;
+      border-right: 60px solid transparent;
+      border-top: 80px solid #E8FF79;
+    }
+    .triangle-deco-sm {
+      width: 0; height: 0;
+      border-left: 30px solid transparent;
+      border-right: 30px solid transparent;
+      border-top: 40px solid #E8FF79;
+    }
+    .chip-selected {
+      background: #0E3E04 !important;
+      color: #E8FF79 !important;
+      border-color: #0E3E04 !important;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState } = React;
+
+    // --- Constants ---
+    const SECTORS = ['Fintech', 'SaaS', 'D2C', 'Healthtech', 'Deeptech', 'Climate', 'Edtech', 'AI/ML', 'Logistics', 'Other'];
+    const STAGES = ['Pre-seed', 'Seed', 'Series A', 'Series B+', 'Growth'];
+    const LOOKING_FOR = ['Funding', 'Co-founder', 'Customers', 'Mentorship', 'Talent', 'Distribution', 'Partnerships', 'Technical Help'];
+    const OFFERING = ['Capital', 'Mentorship', 'Intros/Network', 'Domain Expertise', 'Technical Help', 'GTM Support', 'Hiring Help'];
+
+    const SUPABASE_URL = 'https://lhppaqwxhkzaswxbtgrm.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxocHBhcXd4aGt6YXN3eGJ0Z3JtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYwODE4MTIsImV4cCI6MjA5MTY1NzgxMn0.vo9Z_1f3MWsBwJKxmgr7aDPxrMVcrnUOOTRIHqQBV20';
+
+    // --- Chip Component ---
+    function Chip({ label, selected, onClick }) {
+      return (
+        <button
+          type="button"
+          onClick={onClick}
+          className={`px-4 py-2 rounded-full text-sm font-semibold border-2 transition-all duration-200 ${
+            selected
+              ? 'chip-selected'
+              : 'border-dark/30 text-dark/70 hover:border-dark hover:text-dark bg-transparent'
+          }`}
+        >
+          {label}
+        </button>
+      );
+    }
+
+    // --- MultiSelect Chips ---
+    function MultiSelectChips({ label, options, selected, onChange, error }) {
+      const toggle = (option) => {
+        if (selected.includes(option)) {
+          onChange(selected.filter(s => s !== option));
+        } else {
+          onChange([...selected, option]);
+        }
+      };
+      return (
+        <div className="mb-6">
+          <label className="block text-sm font-bold text-dark mb-2">{label} <span className="text-dark/40">*</span></label>
+          <div className="flex flex-wrap gap-2">
+            {options.map(opt => (
+              <Chip key={opt} label={opt} selected={selected.includes(opt)} onClick={() => toggle(opt)} />
+            ))}
+          </div>
+          {error && <p className="text-red-600 text-xs font-medium mt-1.5">{error}</p>}
+        </div>
+      );
+    }
+
+    // --- SingleSelect Chips ---
+    function SingleSelectChips({ label, options, selected, onChange, error }) {
+      return (
+        <div className="mb-6">
+          <label className="block text-sm font-bold text-dark mb-2">{label} <span className="text-dark/40">*</span></label>
+          <div className="flex flex-wrap gap-2">
+            {options.map(opt => (
+              <Chip key={opt} label={opt} selected={selected === opt} onClick={() => onChange(selected === opt ? '' : opt)} />
+            ))}
+          </div>
+          {error && <p className="text-red-600 text-xs font-medium mt-1.5">{error}</p>}
+        </div>
+      );
+    }
+
+    // --- TextInput ---
+    function TextInput({ label, required, placeholder, value, onChange, maxLength, error, type = 'text' }) {
+      return (
+        <div className="mb-5">
+          <label className="block text-sm font-bold text-dark mb-1.5">
+            {label} {required && <span className="text-dark/40">*</span>}
+          </label>
+          <input
+            type={type}
+            required={required}
+            placeholder={placeholder}
+            value={value}
+            onChange={e => onChange(e.target.value)}
+            maxLength={maxLength}
+            className="w-full px-4 py-3 rounded-xl bg-white border-2 border-dark/10 text-dark placeholder-dark/30 focus:outline-none focus:border-dark focus:ring-0 transition-colors font-medium"
+          />
+          {maxLength && (
+            <p className={`text-xs mt-1 text-right font-medium ${value.length > maxLength * 0.9 ? 'text-red-600' : 'text-dark/30'}`}>
+              {value.length}/{maxLength}
+            </p>
+          )}
+          {error && <p className="text-red-600 text-xs font-medium mt-1">{error}</p>}
+        </div>
+      );
+    }
+
+    // --- Landing Screen ---
+    function LandingScreen({ onSelectRole }) {
+      const roles = [
+        { key: 'founder', title: "I'm a Founder", desc: 'Building the next big thing' },
+        { key: 'investor', title: "I'm an Investor", desc: 'Looking for great startups' },
+        { key: 'operator', title: "I'm an Operator", desc: 'Making things happen' },
+      ];
+
+      return (
+        <div className="min-h-screen bg-neon flex flex-col items-center justify-center px-6 py-12 fade-in relative overflow-hidden">
+          {/* Decorative triangles */}
+          <div className="absolute top-0 right-8 triangle-deco opacity-30" style={{borderTopColor: '#0E3E04'}} />
+          <div className="absolute bottom-12 left-6 triangle-deco-sm opacity-20" style={{borderTopColor: '#0E3E04'}} />
+          <div className="absolute top-20 left-12 triangle-deco-sm opacity-15" style={{borderTopColor: '#0E3E04'}} />
+
+          <div className="relative z-10 text-center max-w-md w-full">
+            {/* Badge */}
+            <div className="mb-4 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-dark text-neon">
+              <div className="w-2 h-2 rounded-full bg-neon animate-pulse" />
+              <span className="text-xs font-bold tracking-wider uppercase">Live Event</span>
+            </div>
+
+            {/* Title — big and bold per brand principles */}
+            <h1 className="text-6xl font-black text-dark mt-4 mb-3 tracking-tight leading-none">
+              Neon<br/>Connect
+            </h1>
+            <p className="text-dark/60 text-lg font-medium mb-14">Find your perfect match at Neon events</p>
+
+            <div className="space-y-4">
+              {roles.map(role => (
+                <button
+                  key={role.key}
+                  onClick={() => onSelectRole(role.key)}
+                  className="w-full flex items-center gap-4 px-6 py-5 rounded-2xl border-2 border-dark/10 bg-white hover:bg-dark hover:text-neon hover:border-dark transition-all duration-300 group"
+                >
+                  <div className="text-left flex-1">
+                    <p className="text-dark font-bold text-lg group-hover:text-neon transition-colors">{role.title}</p>
+                    <p className="text-dark/40 text-sm font-medium group-hover:text-neon/60 transition-colors">{role.desc}</p>
+                  </div>
+                  <svg className="w-5 h-5 text-dark/30 group-hover:text-neon transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
+                  </svg>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // --- Registration Form ---
+    function RegistrationForm({ role, onBack, onSuccess }) {
+      const [form, setForm] = useState({
+        name: '', email: '', linkedin: '',
+        looking_for: [], offering: [],
+        startup_name: '', one_liner: '', sectors: [], stage: '',
+        firm_name: '', sectors_of_interest: [], stages_of_interest: [],
+      });
+      const [errors, setErrors] = useState({});
+      const [submitting, setSubmitting] = useState(false);
+      const [submitError, setSubmitError] = useState('');
+
+      const update = (field) => (value) => {
+        setForm(f => ({ ...f, [field]: value }));
+        setErrors(e => ({ ...e, [field]: '' }));
+        setSubmitError('');
+      };
+
+      const validate = () => {
+        const errs = {};
+        if (!form.name.trim()) errs.name = 'Name is required';
+        if (!form.email.trim()) errs.email = 'Email is required';
+        else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) errs.email = 'Enter a valid email';
+        if (form.looking_for.length === 0) errs.looking_for = 'Select at least one';
+        if (form.offering.length === 0) errs.offering = 'Select at least one';
+
+        if (role === 'founder') {
+          if (!form.startup_name.trim()) errs.startup_name = 'Startup name is required';
+          if (!form.one_liner.trim()) errs.one_liner = 'One-liner is required';
+          if (form.sectors.length === 0) errs.sectors = 'Select at least one sector';
+          if (!form.stage) errs.stage = 'Select a stage';
+        }
+        if (role === 'investor') {
+          if (form.sectors_of_interest.length === 0) errs.sectors_of_interest = 'Select at least one sector';
+          if (form.stages_of_interest.length === 0) errs.stages_of_interest = 'Select at least one stage';
+        }
+        return errs;
+      };
+
+      const handleSubmit = async (e) => {
+        e.preventDefault();
+        const errs = validate();
+        if (Object.keys(errs).length > 0) {
+          setErrors(errs);
+          return;
+        }
+
+        setSubmitting(true);
+        setSubmitError('');
+
+        const payload = {
+          role,
+          name: form.name.trim(),
+          email: form.email.trim().toLowerCase(),
+          linkedin: form.linkedin.trim() || null,
+          looking_for: form.looking_for,
+          offering: form.offering,
+        };
+
+        if (role === 'founder') {
+          payload.startup_name = form.startup_name.trim();
+          payload.one_liner = form.one_liner.trim();
+          payload.sectors = form.sectors;
+          payload.stage = form.stage;
+        }
+        if (role === 'investor') {
+          payload.firm_name = form.firm_name.trim() || null;
+          payload.sectors_of_interest = form.sectors_of_interest;
+          payload.stages_of_interest = form.stages_of_interest;
+        }
+
+        try {
+          const res = await fetch(`${SUPABASE_URL}/rest/v1/attendees`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'apikey': SUPABASE_ANON_KEY,
+              'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+              'Prefer': 'return=minimal',
+            },
+            body: JSON.stringify(payload),
+          });
+
+          if (res.status === 409) {
+            setSubmitError('This email is already registered');
+            setSubmitting(false);
+            return;
+          }
+
+          if (!res.ok) {
+            const body = await res.text();
+            if (body.includes('duplicate') || body.includes('unique') || body.includes('already exists')) {
+              setSubmitError('This email is already registered');
+            } else {
+              setSubmitError('Something went wrong. Please try again.');
+            }
+            setSubmitting(false);
+            return;
+          }
+
+          onSuccess(form.name);
+        } catch (err) {
+          setSubmitError('Network error. Please check your connection.');
+          setSubmitting(false);
+        }
+      };
+
+      const roleLabel = role === 'founder' ? 'Founder' : role === 'investor' ? 'Investor' : 'Operator';
+
+      return (
+        <div className="min-h-screen bg-dilute px-5 py-8 slide-in">
+          <div className="max-w-lg mx-auto">
+            {/* Header */}
+            <div className="flex items-center gap-3 mb-8">
+              <button onClick={onBack} className="p-2 rounded-xl border-2 border-dark/10 text-dark/50 hover:text-dark hover:border-dark/30 transition-colors">
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 19l-7-7 7-7" />
+                </svg>
+              </button>
+              <div>
+                <h2 className="text-2xl font-black text-dark">Join as {roleLabel}</h2>
+                <p className="text-dark/40 text-sm font-medium">Neon Connect Registration</p>
+              </div>
+            </div>
+
+            <form onSubmit={handleSubmit} noValidate>
+              {/* Base fields */}
+              <TextInput label="Full Name" required value={form.name} onChange={update('name')} placeholder="Ada Lovelace" error={errors.name} />
+              <TextInput label="Email" required type="email" value={form.email} onChange={update('email')} placeholder="ada@startup.com" error={errors.email} />
+              <TextInput label="LinkedIn" value={form.linkedin} onChange={update('linkedin')} placeholder="linkedin.com/in/yourhandle" />
+
+              {/* Founder-specific */}
+              {role === 'founder' && (
+                <div className="fade-in">
+                  <div className="flex items-center gap-3 my-6">
+                    <div className="h-0.5 flex-1 bg-neon" />
+                    <span className="text-xs font-bold text-dark uppercase tracking-wider">Startup Details</span>
+                    <div className="h-0.5 flex-1 bg-neon" />
+                  </div>
+                  <TextInput label="Startup Name" required value={form.startup_name} onChange={update('startup_name')} placeholder="Acme Inc." error={errors.startup_name} />
+                  <TextInput label="One-liner" required value={form.one_liner} onChange={update('one_liner')} placeholder="We help X do Y using Z" maxLength={100} error={errors.one_liner} />
+                  <MultiSelectChips label="Sectors" options={SECTORS} selected={form.sectors} onChange={update('sectors')} error={errors.sectors} />
+                  <SingleSelectChips label="Stage" options={STAGES} selected={form.stage} onChange={update('stage')} error={errors.stage} />
+                </div>
+              )}
+
+              {/* Investor-specific */}
+              {role === 'investor' && (
+                <div className="fade-in">
+                  <div className="flex items-center gap-3 my-6">
+                    <div className="h-0.5 flex-1 bg-neon" />
+                    <span className="text-xs font-bold text-dark uppercase tracking-wider">Investment Profile</span>
+                    <div className="h-0.5 flex-1 bg-neon" />
+                  </div>
+                  <TextInput label="Firm Name" value={form.firm_name} onChange={update('firm_name')} placeholder="Sequoia Capital" />
+                  <MultiSelectChips label="Sectors of Interest" options={SECTORS} selected={form.sectors_of_interest} onChange={update('sectors_of_interest')} error={errors.sectors_of_interest} />
+                  <MultiSelectChips label="Stages of Interest" options={STAGES} selected={form.stages_of_interest} onChange={update('stages_of_interest')} error={errors.stages_of_interest} />
+                </div>
+              )}
+
+              {/* Common chips */}
+              <div className="flex items-center gap-3 my-6">
+                <div className="h-0.5 flex-1 bg-neon" />
+                <span className="text-xs font-bold text-dark uppercase tracking-wider">Matchmaking</span>
+                <div className="h-0.5 flex-1 bg-neon" />
+              </div>
+              <MultiSelectChips label="What are you looking for?" options={LOOKING_FOR} selected={form.looking_for} onChange={update('looking_for')} error={errors.looking_for} />
+              <MultiSelectChips label="What can you offer?" options={OFFERING} selected={form.offering} onChange={update('offering')} error={errors.offering} />
+
+              {/* Submit error */}
+              {submitError && (
+                <div className="mb-4 px-4 py-3 rounded-xl bg-red-50 border-2 border-red-200 text-red-700 text-sm font-medium">
+                  {submitError}
+                </div>
+              )}
+
+              {/* Submit */}
+              <button
+                type="submit"
+                disabled={submitting}
+                className="w-full py-4 rounded-2xl bg-dark text-neon font-bold text-lg hover:opacity-90 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed mt-2 mb-8"
+              >
+                {submitting ? (
+                  <span className="flex items-center justify-center gap-2">
+                    <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                    </svg>
+                    Registering...
+                  </span>
+                ) : 'Register for Neon Connect'}
+              </button>
+            </form>
+          </div>
+        </div>
+      );
+    }
+
+    // --- Success Screen ---
+    function SuccessScreen({ name, onReset }) {
+      return (
+        <div className="min-h-screen bg-neon flex flex-col items-center justify-center px-6 py-12 scale-in relative overflow-hidden">
+          {/* Decorative triangles */}
+          <div className="absolute top-10 right-10 triangle-deco opacity-20" style={{borderTopColor: '#0E3E04'}} />
+          <div className="absolute bottom-20 left-8 triangle-deco-sm opacity-15" style={{borderTopColor: '#0E3E04'}} />
+
+          <div className="relative z-10 text-center max-w-sm">
+            <div className="w-20 h-20 rounded-full bg-dark flex items-center justify-center mx-auto mb-6">
+              <svg className="w-10 h-10 text-neon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+              </svg>
+            </div>
+            <h2 className="text-4xl font-black text-dark mb-3">You're in,<br/>{name}!</h2>
+            <p className="text-dark/60 text-lg font-medium mb-10">We'll show your matches at the event.</p>
+
+            <div className="px-5 py-4 rounded-2xl bg-white/60 mb-8">
+              <p className="text-dark/70 text-sm font-medium">Get ready to connect with founders, investors, and operators at <span className="text-dark font-bold">Neon Connect</span>.</p>
+            </div>
+
+            <button
+              onClick={onReset}
+              className="text-dark/50 hover:text-dark text-sm font-semibold underline underline-offset-4 transition-colors"
+            >
+              Register another person
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    // --- App ---
+    function App() {
+      const [screen, setScreen] = useState('landing');
+      const [role, setRole] = useState(null);
+      const [successName, setSuccessName] = useState('');
+
+      const handleSelectRole = (r) => {
+        setRole(r);
+        setScreen('form');
+      };
+
+      const handleBack = () => {
+        setScreen('landing');
+        setRole(null);
+      };
+
+      const handleSuccess = (name) => {
+        setSuccessName(name.split(' ')[0]);
+        setScreen('success');
+      };
+
+      const handleReset = () => {
+        setScreen('landing');
+        setRole(null);
+        setSuccessName('');
+      };
+
+      if (screen === 'landing') return <LandingScreen onSelectRole={handleSelectRole} />;
+      if (screen === 'form') return <RegistrationForm role={role} onBack={handleBack} onSuccess={handleSuccess} />;
+      if (screen === 'success') return <SuccessScreen name={successName} onReset={handleReset} />;
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
